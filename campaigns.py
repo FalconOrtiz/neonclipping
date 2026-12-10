@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from campaign_deals import DealCache
+from campaign_sources import SESSION, VYRO_CACHE
 
 CATALOG = Path(__file__).with_name("campaigns.json")
 TEXT_FIELDS = {"name": 64, "pays": 140, "payout": 100, "min_payout": 60, "note": 220, "action": 32}
@@ -72,6 +73,12 @@ class CampaignOpen(BaseModel):
     id: str = Field(max_length=32)
 
 
+class ClipUpload(BaseModel):
+    campaign: str = Field(default="", max_length=120)
+    links: list[str] = Field(default_factory=list)
+    title: str = Field(default="", max_length=120)
+
+
 def attach(app, data_dir):
     clicks = data_dir / "campaign-clicks.json"
     deals = DealCache()
@@ -111,3 +118,27 @@ def attach(app, data_dir):
         if not any(row["id"] == "contentrewards" for row in catalog()["platforms"]):
             return {"deals": [], "checked": None}
         return deals.get()
+
+    @app.get("/campaigns/vyro")
+    def vyro_campaigns():
+        return VYRO_CACHE.get()
+
+    @app.get("/campaigns/clipeamos")
+    def clipeamos_campaigns(force: bool = False):
+        return SESSION.campaigns(force=force)
+
+    @app.get("/campaigns/clipeamos/status")
+    def clipeamos_status():
+        return SESSION.status()
+
+    @app.post("/campaigns/clipeamos/login")
+    def clipeamos_login():
+        return SESSION.open_login()
+
+    @app.post("/campaigns/clipeamos/upload")
+    def clipeamos_upload(selection: ClipUpload):
+        return SESSION.upload_clip(campaign=selection.campaign, links=selection.links, title=selection.title)
+
+    @app.post("/campaigns/vyro/login")
+    def vyro_login():
+        return SESSION.vyro_login()

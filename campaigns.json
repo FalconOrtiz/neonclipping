@@ -27,6 +27,25 @@
       "referral_url": "https://whop.com/nova-corp-c696/nova-model-influencer-promo?a=rockstaraj",
       "action": "Join free network",
       "note": "Free Clipper Network on Whop. Check each campaign brief for eligibility and payout details."
+    },
+    {
+      "id": "clipeamos",
+      "name": "Clipeamos",
+      "referral_url": "https://app.clipeamos.com/",
+      "action": "Open Clipeamos",
+      "pays": "Per 1,000 verified views (clear CPM per campaign)",
+      "payout": "Worksible, transfer, PayPal or crypto",
+      "note": "Spanish-language clipping platform. Live campaigns load from your saved login in the campaigns panel.",
+      "good_for": ["Streams", "Podcasts"]
+    },
+    {
+      "id": "vyro",
+      "name": "Vyro",
+      "referral_url": "https://app.vyro.com/campaigns",
+      "action": "Open Vyro campaigns",
+      "pays": "Per 1M verified views (budget per campaign)",
+      "payout": "USD via Vyro",
+      "good_for": ["GTA", "Streams"]
     }
   ]
 }

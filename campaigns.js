@@ -119,6 +119,38 @@
     <div class="campaign-deal-grid"></div>
     <p class="campaign-deal-note" role="status"></p>
   </section>
+  <section class="campaign-featured" id="vyro-section" aria-labelledby="vyro-title" hidden>
+    <div class="campaign-featured-header">
+      <div><h3 id="vyro-title">Vyro campaigns</h3>
+        <p>Open clipping campaigns on Vyro · pay per 1M verified views</p>
+      </div>
+      <div class="campaign-featured-action"><button type="button" class="mini-btn" id="vyro-login-btn">Login Vyro</button></div>
+    </div>
+    <div class="campaign-deal-grid"></div>
+    <p class="campaign-deal-note" role="status"></p>
+  </section>
+  <section class="campaign-featured" id="clipeamos-section" aria-labelledby="clipeamos-title" hidden>
+    <div class="campaign-featured-header">
+      <div><h3 id="clipeamos-title">Clipeamos campaigns</h3>
+        <p>Your Spanish clipping campaigns · pay per 1,000 views</p>
+      </div>
+    </div>
+    <form id="clipeamos-upload" class="campaign-upload-form" hidden>
+      <label>Campaign
+        <select id="clipeamos-campaign" name="campaign"></select>
+      </label>
+      <label>Clip links (one per line — publish the clip first, then paste its TikTok / Instagram / YouTube link)
+        <textarea id="clipeamos-links" rows="3" placeholder="https://www.tiktok.com/@you/video/…"></textarea>
+      </label>
+      <label>Title (optional)
+        <input id="clipeamos-title" type="text" maxlength="120" />
+      </label>
+      <button type="submit" class="mini-btn" id="clipeamos-upload-btn">Send clip to Clipeamos</button>
+      <span class="campaign-disclosure" id="clipeamos-upload-status" role="status"></span>
+    </form>
+    <div class="campaign-deal-grid"></div>
+    <p class="campaign-deal-note" role="status"></p>
+  </section>
   <h3 class="campaign-directory-title">Partner platforms</h3>
   <div class="campaign-filters" role="group" aria-label="Campaign filters"></div>
   <div class="campaign-feedback" role="status"></div>
@@ -133,6 +165,58 @@
   const dealsGrid = dialog.querySelector('.campaign-deal-grid');
   const dealNote = dialog.querySelector('.campaign-deal-note');
   const featuredAction = dialog.querySelector('.campaign-featured-action');
+  const vyroSection = dialog.querySelector('#vyro-section');
+  const vyroGrid = vyroSection.querySelector('.campaign-deal-grid');
+  const vyroNote = vyroSection.querySelector('.campaign-deal-note');
+  const clipeamosSection = dialog.querySelector('#clipeamos-section');
+  const clipeamosGrid = clipeamosSection.querySelector('.campaign-deal-grid');
+  const clipeamosNote = clipeamosSection.querySelector('.campaign-deal-note');
+  const vyroLoginBtn = dialog.querySelector('#vyro-login-btn');
+  const uploadForm = dialog.querySelector('#clipeamos-upload');
+  const campaignSelect = dialog.querySelector('#clipeamos-campaign');
+  const linksInput = dialog.querySelector('#clipeamos-links');
+  const titleInput = dialog.querySelector('#clipeamos-title');
+  const uploadBtn = dialog.querySelector('#clipeamos-upload-btn');
+  const uploadStatus = dialog.querySelector('#clipeamos-upload-status');
+
+  vyroLoginBtn.addEventListener('click', async () => {
+    vyroLoginBtn.textContent = 'Opening the Vyro window…';
+    try {
+      await fetch('/campaigns/vyro/login', { method: 'POST' });
+      vyroNote.textContent = 'Sign in at app.vyro.com inside that window once — the profile keeps your session.';
+    } catch {
+      vyroNote.textContent = 'Could not open the Vyro window. Try again.';
+    }
+    vyroLoginBtn.textContent = 'Login Vyro';
+  });
+
+  uploadForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const links = linksInput.value.split('\n').map(line => line.trim()).filter(Boolean);
+    if (!links.length) {
+      uploadStatus.textContent = 'Paste at least one clip link.';
+      return;
+    }
+    uploadBtn.disabled = true;
+    uploadStatus.textContent = 'Sending to Clipeamos…';
+    try {
+      const reply = await fetch('/campaigns/clipeamos/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campaign: campaignSelect.value, links, title: titleInput.value.trim() }),
+      });
+      if (!reply.ok) throw new Error('upload failed');
+      const data = await reply.json();
+      uploadStatus.textContent = data.message || 'Done.';
+      if (data.ok) {
+        linksInput.value = '';
+        titleInput.value = '';
+      }
+    } catch {
+      uploadStatus.textContent = 'Could not send — check the Clipeamos window.';
+    }
+    uploadBtn.disabled = false;
+  });
   let currentFilter = 'all';
   let platforms = [];
   let loadNumber = 0;
@@ -156,6 +240,114 @@
         : 'No featured offers are available right now.';
     } catch {
       if (attempt === loadNumber) dealNote.textContent = 'Featured offers are temporarily unavailable.';
+    }
+  }
+
+  function sourceCard(offer) {
+    const card = element('article', 'campaign-deal');
+    if (offer.image) {
+      const poster = element('div', 'campaign-poster');
+      const img = element('img');
+      img.src = offer.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      poster.append(img);
+      card.append(poster);
+    }
+    const body = element('div', 'campaign-deal-body');
+    const amount = element('div', 'campaign-money');
+    amount.append(element('strong', '', wholeUsd.format(offer.amount)),
+      element('span', '', offer.unit || 'per 1M views'));
+    body.append(amount, element('h4', '', offer.title));
+    const facts = [offer.brand, offer.age, offer.status === 'locked' ? 'Locked for new posts' : 'Open'];
+    body.append(element('p', '', facts.filter(Boolean).join(' · ')));
+    const actions = element('div', 'campaign-deal-actions');
+    const link = element('a', 'mini-btn campaign-copy', 'View campaign ↗');
+    link.href = offer.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    actions.append(link);
+    body.append(actions);
+    card.append(body);
+    return card;
+  }
+
+  function clipeamosCard(campaign) {
+    const card = element('article', 'campaign-deal');
+    const body = element('div', 'campaign-deal-body');
+    const amount = element('div', 'campaign-money');
+    amount.append(element('strong', '', campaign.cpm || 'CPM'),
+      element('span', '', campaign.budget || 'per 1,000 views'));
+    body.append(amount, element('h4', '', campaign.title));
+    const facts = (campaign.networks || []).join(' · ');
+    if (facts) body.append(element('p', '', facts));
+    const actions = element('div', 'campaign-deal-actions');
+    const link = element('a', 'mini-btn campaign-copy', 'Open campaign ↗');
+    link.href = campaign.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    actions.append(link);
+    body.append(actions);
+    card.append(body);
+    return card;
+  }
+
+  async function loadVyro() {
+    vyroSection.hidden = false;
+    vyroNote.textContent = 'Checking Vyro campaigns…';
+    try {
+      const reply = await fetch('/campaigns/vyro', { cache: 'no-store' });
+      if (!reply.ok) throw new Error('Vyro unavailable');
+      const data = await reply.json();
+      vyroGrid.replaceChildren(...data.offers.map(sourceCard));
+      vyroNote.textContent = data.offers.length
+        ? 'Open campaigns · pay per 1M verified views. Check each brief for terms.'
+        : 'No Vyro campaigns are listed right now.';
+    } catch {
+      vyroNote.textContent = 'Vyro campaigns are temporarily unavailable.';
+    }
+  }
+
+  async function loadClipeamos(force = false) {
+    clipeamosSection.hidden = false;
+    clipeamosNote.textContent = force ? 'Reading your Clipeamos campaigns…' : 'Checking your saved Clipeamos login…';
+    try {
+      const reply = await fetch('/campaigns/clipeamos' + (force ? '?force=true' : ''), { cache: 'no-store' });
+      if (!reply.ok) throw new Error('Clipeamos unavailable');
+      const data = await reply.json();
+      clipeamosGrid.replaceChildren();
+      if (!data.logged_in) {
+        const button = element('button', 'mini-btn', 'Sign in to Clipeamos');
+        button.type = 'button';
+        button.onclick = async () => {
+          button.textContent = 'Opening the Clipeamos window…';
+          try {
+            await fetch('/campaigns/clipeamos/login', { method: 'POST' });
+            const refresh = element('button', 'mini-btn', 'Refresh');
+            refresh.type = 'button';
+            refresh.onclick = () => loadClipeamos(true);
+            clipeamosNote.replaceChildren(
+              element('span', '', 'Sign in inside that window once — your profile keeps the session. '), refresh);
+          } catch {
+            button.textContent = 'Could not open the window. Try again.';
+          }
+        };
+        clipeamosNote.replaceChildren(button);
+      } else {
+        clipeamosGrid.replaceChildren(...data.campaigns.map(clipeamosCard));
+        campaignSelect.replaceChildren(...data.campaigns.map(c => {
+          const option = element('option', '', c.title);
+          option.value = c.title;
+          return option;
+        }));
+        uploadForm.hidden = false;
+        clipeamosNote.textContent = data.campaigns.length
+          ? 'Your active Clipeamos campaigns, read from your saved login. Publish a clip, paste its link below and send it straight to the campaign.'
+          : 'No campaigns listed right now — check the app for briefs.';
+      }
+    } catch {
+      clipeamosNote.textContent = 'Clipeamos is temporarily unavailable.';
     }
   }
 
@@ -190,6 +382,11 @@
     chips.hidden = true;
     disclosure.hidden = true;
     featured.hidden = true;
+    vyroSection.hidden = true;
+    clipeamosSection.hidden = true;
+    uploadForm.hidden = true;
+    vyroGrid.replaceChildren();
+    clipeamosGrid.replaceChildren();
     dealsGrid.replaceChildren();
     grid.replaceChildren();
     feedback.textContent = 'Loading campaigns…';
@@ -206,6 +403,8 @@
       if (chips.hidden) currentFilter = 'all';
       render();
       loadDeals(platforms.find(platform => platform.id === 'contentrewards'), attempt);
+      loadVyro();
+      loadClipeamos();
     } catch {
       if (attempt !== loadNumber) return;
       feedback.textContent = 'Campaigns could not load. ';
