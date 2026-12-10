@@ -12,13 +12,13 @@
 <textarea id="ai-answers" rows="6" placeholder='[{"start":"00:12:30","end":"00:13:10","title":"Plane crash","hook":"bhai plane gir gaya"}] … or lines like 12:30-13:10 Plane crash'></textarea>
 <div class="controls"><button class="secondary" id="ai-read">Read the answers</button><button class="primary" id="ai-make" disabled>3 · Make clips from these moments</button></div>
 <div id="ai-moments"></div></details>
-<details class="panel" id="llm-panel"><summary><b>☁ Cloud AI (optional)</b> <span class="pill">NEW</span> <small>faster titles and moment picking on a slow PC</small></summary>
-<p class="muted">Use any OpenAI-compatible provider (Groq, OpenRouter, Gemini, OpenAI, LM Studio). When this is on, only the <b>text</b> of a candidate clip (its transcript lines) is sent to your provider. Your video, audio and frames never leave this PC. The key stays in <code>data/llm.json</code> on this computer. Off by default.</p>
+<details class="panel" id="llm-panel"><summary><b>☁ AI provider (optional)</b> <span class="pill">NEW</span> <small>faster titles and moment picking on a slow PC</small></summary>
+<p class="muted">Use any OpenAI-compatible provider (Groq, OpenRouter, Gemini, OpenAI, LM Studio, llama-server). When this is on, only the <b>text</b> of a candidate clip (its transcript lines) is sent to your provider. Your video, audio and frames never leave this PC. The key stays in <code>data/llm.json</code> on this computer. Off by default.</p>
 <div class="controls"><label>Provider<select id="llm-preset"><option value="">Custom</option></select></label>
 <label>Address<input id="llm-url" type="text" placeholder="https://api.groq.com/openai/v1"></label>
 <label>Model<input id="llm-model" type="text" placeholder="llama-3.3-70b-versatile"></label>
 <label>API key<input id="llm-key" type="password" autocomplete="off" placeholder="paste key (kept hidden)"></label></div>
-<div class="controls"><label class="check"><input id="llm-on" type="checkbox"> Use Cloud AI instead of Ollama</label>
+<div class="controls"><label class="check"><input id="llm-on" type="checkbox"> Use this AI (cloud or local server) instead of Ollama</label>
 <button class="primary" id="llm-save" type="button">Save</button><button class="secondary" id="llm-test" type="button">Test connection</button><button class="secondary" id="llm-forget" type="button">Forget key</button>
 <span class="muted" id="llm-note"></span></div></details>
 
